@@ -1,0 +1,270 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Library API",
+    "version": "1.0.0",
+    "description": "For all your library management needs."
+  },
+  "servers": [{ "url": "/" }],
+  "tags": [{ "name": "Books" }, { "name": "Loans" }],
+  "paths": {
+    "/api/getAllBooks": {
+      "get": {
+        "tags": ["Books"],
+        "summary": "List all books",
+        "description": "Returns all books ordered by ID, without pagination.",
+        "responses": {
+          "200": {
+            "description": "Book list",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Book" } }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/api/searchBooks": {
+      "post": {
+        "tags": ["Books"],
+        "summary": "Search books using POST",
+        "description": "Case-insensitive title or author search. Missing query matches all books. SQL LIKE wildcards % and _ are supported; no pagination.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "type": "object", "properties": { "query": { "type": "string" } } },
+              "example": { "query": "Dickens" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Matching books",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Book" } }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/api/addBook": {
+      "post": {
+        "tags": ["Books"],
+        "summary": "Add a book",
+        "description": "Returns 200 rather than 201. No application validation; missing required database fields, duplicate ISBNs, or invalid copy counts produce 500 errors.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["title", "author"],
+                "properties": {
+                  "title": { "type": "string", "maxLength": 255 },
+                  "author": { "type": "string", "maxLength": 255 },
+                  "isbn": { "type": "string", "nullable": true, "maxLength": 20 },
+                  "total_copies": { "type": "integer", "minimum": 0, "default": 1 }
+                }
+              },
+              "example": { "title": "Macbeth", "author": "William Shakespeare", "total_copies": 2 }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Book" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/api/updateBook": {
+      "post": {
+        "tags": ["Books"],
+        "summary": "Update a book using a query-string ID",
+        "description": "Accepts ID and timestamp changes, not just editable book details. Unknown fields are ignored. Timestamps are not automatically updated. Empty updates and missing books return an error with status 200; database constraint failures return 500.",
+        "parameters": [{ "$ref": "#/components/parameters/Id" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Book" },
+              "example": { "total_copies": 4 }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated book or an error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Book" },
+                    { "$ref": "#/components/schemas/Error" }
+                  ]
+                }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/api/deleteBook": {
+      "get": {
+        "tags": ["Books"],
+        "summary": "Delete a book using GET (unsafe)",
+        "description": "WARNING: This GET changes data. Books referenced by any loan, including returned loans, cannot be deleted because of the foreign key; this produces a 500.",
+        "parameters": [{ "$ref": "#/components/parameters/Id" }],
+        "responses": {
+          "200": {
+            "description": "Plain-text success or a JSON failure for a missing book",
+            "content": {
+              "text/html": { "schema": { "type": "string", "example": "Book deleted" } },
+              "application/json": { "schema": { "$ref": "#/components/schemas/Failure" } }
+            }
+          },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/api/getAllLoans": {
+      "get": {
+        "tags": ["Loans"],
+        "summary": "List all loans",
+        "description": "Includes returned and active loans, ordered by ID, without filtering or pagination.",
+        "responses": {
+          "200": {
+            "description": "Loan list",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Loan" } }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/api/borrowBook": {
+      "get": {
+        "tags": ["Loans"],
+        "summary": "Create a loan using GET (unsafe)",
+        "description": "WARNING: This GET changes data. Creates a loan without checking available copies or existing loans. Book and member must exist; invalid references produce a 500. Returns 200 rather than 201.",
+        "parameters": [
+          { "name": "bookId", "in": "query", "required": true, "schema": { "type": "integer" }, "example": 1 },
+          { "name": "memberId", "in": "query", "required": true, "schema": { "type": "integer" }, "example": 1 }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Loan" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/api/returnBook": {
+      "post": {
+        "tags": ["Loans"],
+        "summary": "Return a book using its loan ID",
+        "description": "Sets returned_date to the current time. Repeated returns are allowed and overwrite that date. updated_at is unchanged. A missing loan returns a JSON failure with status 200.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "type": "object", "required": ["id"], "properties": { "id": { "type": "integer" } } },
+              "example": { "id": 2 }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Returned loan or a failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Loan" },
+                    { "$ref": "#/components/schemas/Failure" }
+                  ]
+                }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "Id": {
+        "name": "id",
+        "in": "query",
+        "required": true,
+        "schema": { "type": "integer" },
+        "example": 1
+      }
+    },
+    "schemas": {
+      "Book": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "title": { "type": "string" },
+          "author": { "type": "string" },
+          "isbn": { "type": "string", "nullable": true },
+          "total_copies": { "type": "integer", "minimum": 0 },
+          "created_at": { "type": "string", "format": "date-time", "nullable": true },
+          "updated_at": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      },
+      "Loan": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "book_id": { "type": "integer" },
+          "member_id": { "type": "integer" },
+          "borrowed_date": { "type": "string", "format": "date-time", "nullable": true },
+          "returned_date": { "type": "string", "format": "date-time", "nullable": true },
+          "created_at": { "type": "string", "format": "date-time", "nullable": true },
+          "updated_at": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": { "error": { "type": "string" } }
+      },
+      "Failure": {
+        "type": "object",
+        "required": ["status", "msg"],
+        "properties": {
+          "status": { "type": "string", "enum": ["fail"] },
+          "msg": { "type": "string" }
+        }
+      }
+    },
+    "responses": {
+      "Book": {
+        "description": "Book",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Book" } } }
+      },
+      "Loan": {
+        "description": "Loan",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Loan" } } }
+      },
+      "ServerError": {
+        "description": "Database, request parsing, or unexpected error",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" },
+            "example": { "error": "Internal server error" }
+          }
+        }
+      }
+    }
+  }
+}

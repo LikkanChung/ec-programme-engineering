@@ -1,4 +1,4 @@
-# Bad Library API
+# Library API
 
 This project is a workshop exercise: a library API deliberately designed with
 poor API practices so participants can identify problems and refactor it.
@@ -131,14 +131,17 @@ on a new workshop database.
 
 | Method and path | Purpose |
 | --- | --- |
-| `GET /api/getAllBooks` | List books |
-| `POST /api/searchBooks` | Search books |
-| `POST /api/addBook` | Add a book |
-| `POST /api/updateBook?id=...` | Update a book |
-| `GET /api/deleteBook?id=...` | Delete a book |
-| `GET /api/getAllLoans` | List loans |
-| `GET /api/borrowBook?bookId=...&memberId=...` | Create a loan |
-| `POST /api/returnBook` | Return a loaned book |
+| `GET /api/v1/getAllBooks` | List books |
+| `POST /api/v1/searchBooks` | Search books |
+| `POST /api/v1/addBook` | Add a book |
+| `POST /api/v1/updateBook?id=...` | Update a book |
+| `GET /api/v1/deleteBook?id=...` | Delete a book |
+| `GET /api/v1/getAllLoans` | List loans |
+| `GET /api/v1/borrowBook?bookId=...&memberId=...` | Create a loan |
+| `POST /api/v1/returnBook` | Return a loaned book |
+
+All service endpoints use the `/api/v1/` prefix; the previous unversioned `/api/` paths are
+no longer available.
 
 The intentional problems include verbs in paths, IDs in query strings,
 state-changing GET requests, POST for a read, inconsistent error formats,

@@ -8,7 +8,7 @@
   "servers": [{ "url": "/" }],
   "tags": [{ "name": "Books" }, { "name": "Loans" }],
   "paths": {
-    "/api/getAllBooks": {
+    "/api/v1/getAllBooks": {
       "get": {
         "tags": ["Books"],
         "summary": "List all books",
@@ -26,7 +26,7 @@
         }
       }
     },
-    "/api/searchBooks": {
+    "/api/v1/searchBooks": {
       "post": {
         "tags": ["Books"],
         "summary": "Search books using POST",
@@ -52,7 +52,7 @@
         }
       }
     },
-    "/api/addBook": {
+    "/api/v1/addBook": {
       "post": {
         "tags": ["Books"],
         "summary": "Add a book",
@@ -81,7 +81,7 @@
         }
       }
     },
-    "/api/updateBook": {
+    "/api/v1/updateBook": {
       "post": {
         "tags": ["Books"],
         "summary": "Update a book using a query-string ID",
@@ -114,7 +114,7 @@
         }
       }
     },
-    "/api/deleteBook": {
+    "/api/v1/deleteBook": {
       "get": {
         "tags": ["Books"],
         "summary": "Delete a book using GET (unsafe)",
@@ -132,7 +132,7 @@
         }
       }
     },
-    "/api/getAllLoans": {
+    "/api/v1/getAllLoans": {
       "get": {
         "tags": ["Loans"],
         "summary": "List all loans",
@@ -150,7 +150,7 @@
         }
       }
     },
-    "/api/borrowBook": {
+    "/api/v1/borrowBook": {
       "get": {
         "tags": ["Loans"],
         "summary": "Create a loan using GET (unsafe)",
@@ -165,7 +165,7 @@
         }
       }
     },
-    "/api/returnBook": {
+    "/api/v1/returnBook": {
       "post": {
         "tags": ["Loans"],
         "summary": "Return a book using its loan ID",

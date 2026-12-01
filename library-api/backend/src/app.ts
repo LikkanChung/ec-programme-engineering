@@ -10,7 +10,7 @@ app.get('/openapi.json', (_req, res) => {
   res.json(specification);
 });
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specification));
-app.use('/api', routes);
+app.use('/api/v1', routes);
 
 const handleError: ErrorRequestHandler = (error, _req, res, _next) => {
   console.error('Request failed:', error);
